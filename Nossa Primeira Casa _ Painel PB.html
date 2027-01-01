@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nossa Primeira Casa | Painel PB</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f4f5;
+      color: #18181b;
+    }
+    .tab-active {
+      background-color: #18181b;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: transparent;
+      color: #52525b;
+    }
+    .tab-inactive:hover {
+      background-color: #e4e4e7;
+      color: #18181b;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f4f4f5; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-zinc-950 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white text-zinc-950 flex items-center justify-center font-extrabold text-lg shadow">
+          PB
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Nossa Primeira Casa | Painel PB</h1>
+          <p class="text-xs text-zinc-400">Planejamento completo em Preto &amp; Branco • Fortaleza/CE</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Cloud Status Pill -->
+        <div id="sync-status" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-300">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="sync-text">Conectando...</span>
+        </div>
+
+        <!-- Room Badge / Share -->
+        <button id="btn-share" class="px-3 py-1.5 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+          <span>🔗</span> Compartilhar Sala
+        </button>
+
+        <!-- Backup -->
+        <button id="btn-backup" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-white hover:bg-zinc-700 text-xs font-medium transition border border-zinc-700">
+          ⚙️ Dados &amp; Backup
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white border-b border-zinc-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1 py-2 no-scrollbar">
+        <button data-tab="dashboard" class="tab-btn tab-active px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+          📊 Dashboard
+        </button>
+        <button data-tab="cotacao" class="tab-btn tab-inactive px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+          🛋️ Cotação PB <span id="badge-count" class="ml-1 text-xs opacity-75">(34)</span>
+        </button>
+        <button data-tab="casas" class="tab-btn tab-inactive px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+          🏠 Casas &amp; Financiamento
+        </button>
+        <button data-tab="gastos" class="tab-btn tab-inactive px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition">
+          💸 Gastos Mensais
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <!-- KPIs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Itens necessários a comprar</p>
+          <p id="kpi-nec-falta" class="text-2xl sm:text-3xl font-extrabold text-zinc-950 mt-2">R$ 0,00</p>
+          <p class="text-xs text-zinc-500 mt-1">Fase 1-Necessário (sem descartados)</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Itens já comprados</p>
+          <p id="kpi-comprados" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-2">R$ 0,00</p>
+          <p id="kpi-comprados-qtd" class="text-xs text-zinc-500 mt-1">0 de 34 itens concluídos</p>
+        </div>
+
+        <div class="bg-zinc-950 text-white rounded-2xl p-5 border border-zinc-900 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Entrada + custos + itens nec.</p>
+          <p id="kpi-total-inicial" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">R$ 0,00</p>
+          <p class="text-xs text-zinc-400 mt-1">Meta inicial para entrar na casa</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Gasto mensal total c/ parcela</p>
+          <p id="kpi-gasto-mensal" class="text-2xl sm:text-3xl font-extrabold text-zinc-950 mt-2">R$ 0,00</p>
+          <p id="kpi-parcela-ref" class="text-xs text-zinc-500 mt-1">Inclui 1ª parcela Price</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Sobra (ou falta) no mês</p>
+          <p id="kpi-sobra" class="text-2xl sm:text-3xl font-extrabold mt-2">R$ 0,00</p>
+          <p id="kpi-renda-ref" class="text-xs text-zinc-500 mt-1">Com base na renda do casal</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm flex flex-col justify-between">
+          <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500">1ª parcela cabe na renda?</p>
+          <div class="flex items-center justify-between mt-2">
+            <span id="kpi-cabe-badge" class="px-3 py-1 rounded-full text-sm font-bold">—</span>
+            <span id="kpi-limite-renda" class="text-xs font-medium text-zinc-600">Limite: R$ 0,00</span>
+          </div>
+          <p class="text-xs text-zinc-500 mt-2">Regra padrão: até 30% da renda bruta</p>
+        </div>
+      </div>
+
+      <!-- Charts & Progress -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-zinc-900">Gastos por Cômodo (R$)</h2>
+            <span class="text-xs text-zinc-500">Ativos (exclui descartados)</span>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="chart-comodos"></canvas>
+          </div>
+        </div>
+
+        <!-- Phase Progress + Planning -->
+        <div class="space-y-6">
+          <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm space-y-4">
+            <h2 class="text-base font-bold text-zinc-900">Progresso por Fase</h2>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>1-Necessário</span>
+                <span id="prog-nec-text">0%</span>
+              </div>
+              <div class="w-full bg-zinc-200 rounded-full h-3 overflow-hidden">
+                <div id="prog-nec-bar" class="bg-zinc-950 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p id="prog-nec-sub" class="text-xs text-zinc-500 mt-1">R$ 0,00 / R$ 0,00</p>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span>2-Depois</span>
+                <span id="prog-dep-text">0%</span>
+              </div>
+              <div class="w-full bg-zinc-200 rounded-full h-3 overflow-hidden">
+                <div id="prog-dep-bar" class="bg-zinc-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p id="prog-dep-sub" class="text-xs text-zinc-500 mt-1">R$ 0,00 / R$ 0,00</p>
+            </div>
+          </div>
+
+          <!-- Planning Module -->
+          <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm space-y-3">
+            <h2 class="text-base font-bold text-zinc-900">Planejamento de Economia</h2>
+            <div>
+              <label class="block text-xs font-medium text-zinc-600 mb-1">Quanto podemos guardar por mês (R$)</label>
+              <input id="plan-mensal" type="number" step="50" min="0" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-600 mb-1">Quanto já temos guardado (R$)</label>
+              <input id="plan-guardado" type="number" step="50" min="0" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+            </div>
+            <div class="pt-2 border-t border-zinc-100 flex items-center justify-between">
+              <span class="text-xs text-zinc-600">Falta para o necessário:</span>
+              <span id="plan-falta" class="text-sm font-bold text-zinc-950">R$ 0,00</span>
+            </div>
+            <div class="bg-zinc-950 text-white rounded-xl p-3 text-center">
+              <p class="text-[11px] uppercase tracking-wider text-zinc-400">Previsão para completar o necessário</p>
+              <p id="plan-meses" class="text-lg font-extrabold mt-0.5">—</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: COTAÇÃO PB ==================== -->
+    <section id="tab-cotacao" class="tab-content hidden space-y-4">
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl p-4 border border-zinc-200 shadow-sm flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 flex-1">
+          <input id="filter-search" type="text" placeholder="Buscar item, marca ou loja..." class="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900" />
+          <select id="filter-fase" class="rounded-lg border border-zinc-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
+            <option value="">Todas as Fases</option>
+            <option value="1-Necessário">1-Necessário</option>
+            <option value="2-Depois">2-Depois</option>
+          </select>
+          <select id="filter-comodo" class="rounded-lg border border-zinc-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
+            <option value="">Todos os Cômodos</option>
+            <option value="Cozinha">Cozinha</option>
+            <option value="Sala">Sala</option>
+            <option value="Quarto">Quarto</option>
+            <option value="Banheiro">Banheiro</option>
+            <option value="Área de serviço">Área de serviço</option>
+            <option value="Casa toda">Casa toda</option>
+          </select>
+          <select id="filter-status" class="rounded-lg border border-zinc-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-zinc-900">
+            <option value="">Todos os Status</option>
+            <option value="A comprar">A comprar</option>
+            <option value="Comprado">Comprado</option>
+            <option value="Descartado">Descartado</option>
+          </select>
+        </div>
+
+        <button id="btn-add-item" class="px-4 py-2.5 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 text-sm font-semibold transition whitespace-nowrap shadow-sm">
+          + Novo Item
+        </button>
+      </div>
+
+      <!-- Summary Bar -->
+      <div class="flex flex-wrap gap-3 text-xs text-zinc-600 px-1">
+        <span>Mostrando <strong id="cotacao-visible-count">0</strong> itens</span>
+        <span>•</span>
+        <span>Subtotal filtrado: <strong id="cotacao-visible-total" class="text-zinc-950">R$ 0,00</strong></span>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-zinc-100 text-zinc-600 text-xs uppercase tracking-wider border-b border-zinc-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Item / Marca</th>
+                <th class="px-3 py-3 font-semibold">Fase / Cômodo</th>
+                <th class="px-3 py-3 font-semibold">Loja / Link</th>
+                <th class="px-3 py-3 font-semibold text-center w-20">Qtd</th>
+                <th class="px-3 py-3 font-semibold text-right w-32">Unit. (R$)</th>
+                <th class="px-3 py-3 font-semibold text-right">Total (R$)</th>
+                <th class="px-3 py-3 font-semibold text-center w-36">Status</th>
+                <th class="px-3 py-3 font-semibold text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cotacao-tbody" class="divide-y divide-zinc-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CASAS & FINANCIAMENTO ==================== -->
+    <section id="tab-casas" class="tab-content hidden space-y-6">
+      <!-- Imóveis -->
+      <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-zinc-950">Comparativo de Imóveis (Fortaleza/CE)</h2>
+            <p class="text-xs text-zinc-500">Compare opções e clique em "Simular" para jogar direto no simulador abaixo.</p>
+          </div>
+          <button id="btn-add-imovel" class="px-4 py-2 rounded-xl bg-zinc-950 text-white hover:bg-zinc-800 text-sm font-semibold transition shadow-sm">
+            + Novo Imóvel
+          </button>
+        </div>
+
+        <div id="imoveis-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Simulador -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Inputs -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm space-y-4">
+          <h2 class="text-lg font-bold text-zinc-950">Simulador de Financiamento</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Valor do imóvel (R$)</label>
+              <input id="sim-valor" type="number" step="1000" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Entrada (R$)</label>
+              <input id="sim-entrada" type="number" step="500" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">FGTS utilizado (R$)</label>
+              <input id="sim-fgts" type="number" step="500" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Juros anual (%)</label>
+              <input id="sim-juros" type="number" step="0.1" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Prazo (meses)</label>
+              <input id="sim-prazo" type="number" step="12" min="12" max="420" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Seguros/tarifa mensal (R$)</label>
+              <input id="sim-seguros" type="number" step="5" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Renda bruta mensal (R$)</label>
+              <input id="sim-renda" type="number" step="100" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-600 mb-1">Comprometimento máx. (%)</label>
+              <input id="sim-comp" type="number" step="1" max="100" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold" />
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-zinc-100 space-y-2">
+            <h3 class="text-sm font-bold text-zinc-900">Custos de Aquisição</h3>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <label class="block text-zinc-500 mb-1">ITBI (%)</label>
+                <input id="sim-itbi" type="number" step="0.1" class="w-full rounded-lg border border-zinc-300 px-2 py-1.5 font-semibold" />
+              </div>
+              <div>
+                <label class="block text-zinc-500 mb-1">Escritura (%)</label>
+                <input id="sim-escritura" type="number" step="0.1" class="w-full rounded-lg border border-zinc-300 px-2 py-1.5 font-semibold" />
+              </div>
+              <div>
+                <label class="block text-zinc-500 mb-1">Avaliação (R$)</label>
+                <input id="sim-avaliacao" type="number" step="100" class="w-full rounded-lg border border-zinc-300 px-2 py-1.5 font-semibold" />
+              </div>
+            </div>
+            <div class="bg-zinc-100 rounded-xl p-3 flex justify-between items-center text-sm mt-2">
+              <span class="font-medium text-zinc-700">Entrada + Custos no ato:</span>
+              <span id="sim-total-ato" class="font-extrabold text-zinc-950">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Price vs SAC -->
+          <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm overflow-x-auto">
+            <h3 class="text-base font-bold text-zinc-950 mb-3">Comparativo: Tabela Price vs Tabela SAC</h3>
+            <table class="w-full text-sm">
+              <thead class="bg-zinc-100 text-zinc-600 text-xs uppercase">
+                <tr>
+                  <th class="px-3 py-2 text-left rounded-l-lg">Indicador</th>
+                  <th class="px-3 py-2 text-right">Price (Fixa)</th>
+                  <th class="px-3 py-2 text-right rounded-r-lg">SAC (Decrescente)</th>
+                </tr>
+              </thead>
+              <tbody id="sim-compare-tbody" class="divide-y divide-zinc-100"></tbody>
+            </table>
+          </div>
+
+          <!-- Prazos -->
+          <div class="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm overflow-x-auto">
+            <h3 class="text-base font-bold text-zinc-950 mb-3">Comparação por Prazo (Tabela Price)</h3>
+            <table class="w-full text-sm">
+              <thead class="bg-zinc-100 text-zinc-600 text-xs uppercase">
+                <tr>
+                  <th class="px-3 py-2 text-left rounded-l-lg">Prazo</th>
+                  <th class="px-3 py-2 text-right">1ª Parcela c/ Seguros</th>
+                  <th class="px-3 py-2 text-right">Total de Juros</th>
+                  <th class="px-3 py-2 text-center rounded-r-lg">Cabe na renda?</th>
+                </tr>
+              </thead>
+              <tbody id="sim-prazos-tbody" class="divide-y divide-zinc-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: GASTOS MENSAIS ==================== -->
+    <section id="tab-gastos" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-zinc-950">Gastos Mensais do Casal</h2>
+              <p class="text-xs text-zinc-500">Todos os valores são editáveis e salvos automaticamente na nuvem.</p>
+            </div>
+          </div>
+          <div id="gastos-list" class="divide-y divide-zinc-100"></div>
+        </div>
+
+        <div class="space-y-4">
+          <div class="bg-zinc-950 text-white rounded-2xl p-6 shadow-sm space-y-4">
+            <h3 class="text-base font-bold">Resumo Mensal</h3>
+            <div class="flex justify-between text-sm">
+              <span class="text-zinc-400">Contas do dia a dia</span>
+              <span id="gastos-subtotal" class="font-semibold">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="text-zinc-400">Parcela da casa (Price)</span>
+              <span id="gastos-parcela" class="font-semibold">R$ 0,00</span>
+            </div>
+            <div class="border-t border-zinc-800 pt-3 flex justify-between text-base">
+              <span class="font-bold">TOTAL POR MÊS</span>
+              <span id="gastos-total" class="font-extrabold">R$ 0,00</span>
+            </div>
+            <div class="pt-3 border-t border-zinc-800">
+              <label class="block text-xs text-zinc-400 mb-1">Renda do casal (R$)</label>
+              <input id="gastos-renda" type="number" step="100" class="w-full rounded-lg bg-zinc-900 border border-zinc-700 px-3 py-2 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-white" />
+            </div>
+            <div class="pt-2 flex justify-between items-center">
+              <span class="text-sm text-zinc-300">Sobra / Falta:</span>
+              <span id="gastos-sobra" class="text-xl font-extrabold">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-zinc-200 py-4 text-center text-xs text-zinc-500">
+    Nossa Primeira Casa | Painel PB • Dados sincronizados em tempo real via Firebase Firestore
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Modal Item -->
+  <div id="modal-item" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modal-item-title" class="text-lg font-bold text-zinc-950">Novo Item</h3>
+        <button onclick="closeModal('modal-item')" class="text-zinc-400 hover:text-zinc-800 text-xl font-bold">&times;</button>
+      </div>
+      <form id="form-item" class="space-y-3">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Fase</label>
+            <select id="item-fase" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+              <option>1-Necessário</option>
+              <option>2-Depois</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Cômodo</label>
+            <select id="item-comodo" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+              <option>Cozinha</option>
+              <option>Sala</option>
+              <option>Quarto</option>
+              <option>Banheiro</option>
+              <option>Área de serviço</option>
+              <option>Casa toda</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1">Item *</label>
+          <input id="item-nome" required class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" placeholder="Ex: Geladeira frost free" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Marca / Modelo</label>
+            <input id="item-marca" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Loja</label>
+            <input id="item-loja" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Qtd</label>
+            <input id="item-qtd" type="number" min="1" value="1" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Preço Unit. (R$)</label>
+            <input id="item-preco" type="number" step="0.01" min="0" value="0" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Status</label>
+            <select id="item-status" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+              <option>A comprar</option>
+              <option>Comprado</option>
+              <option>Descartado</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Tipo de preço</label>
+            <select id="item-tipo" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+              <option>Visto em anúncio</option>
+              <option>Estimativa</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Link (opcional)</label>
+            <input id="item-link" type="url" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" placeholder="https://..." />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1">Observações</label>
+          <input id="item-obs" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-item')" class="px-4 py-2 rounded-lg border border-zinc-300 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Salvar Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Imóvel -->
+  <div id="modal-imovel" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="modal-imovel-title" class="text-lg font-bold text-zinc-950">Novo Imóvel</h3>
+        <button onclick="closeModal('modal-imovel')" class="text-zinc-400 hover:text-zinc-800 text-xl font-bold">&times;</button>
+      </div>
+      <form id="form-imovel" class="space-y-3">
+        <input type="hidden" id="imovel-id" />
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1">Nome / Título *</label>
+          <input id="imovel-nome" required class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Bairro / Cidade</label>
+            <input id="imovel-bairro" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Quartos</label>
+            <input id="imovel-quartos" type="number" min="1" value="2" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Valor (R$)</label>
+            <input id="imovel-valor" type="number" step="1000" required class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Entrada (%)</label>
+            <input id="imovel-entrada" type="number" step="0.1" value="20" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1">Status</label>
+            <select id="imovel-status" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+              <option>Interessado</option>
+              <option>Visitado</option>
+              <option>Favorito</option>
+              <option>Descartado</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1">Link do anúncio (opcional)</label>
+          <input id="imovel-link" type="url" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" placeholder="https://..." />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1">Observações</label>
+          <input id="imovel-obs" class="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-imovel')" class="px-4 py-2 rounded-lg border border-zinc-300 text-sm font-semibold">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">Salvar Imóvel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Share -->
+  <div id="modal-share" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-zinc-950">Compartilhar com o Casal</h3>
+        <button onclick="closeModal('modal-share')" class="text-zinc-400 hover:text-zinc-800 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-zinc-600 leading-relaxed">
+        Envie este link para a outra pessoa. Qualquer pessoa com o mesmo <strong>Código da Sala</strong> vê e edita exatamente os mesmos dados em tempo real.
+      </p>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-600 mb-1">Código da Sala</label>
+        <div class="flex gap-2">
+          <input id="share-room-input" class="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm font-mono font-bold" />
+          <button id="btn-change-room" class="px-3 py-2 rounded-lg bg-zinc-950 text-white text-xs font-semibold">Trocar</button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-600 mb-1">Link direto</label>
+        <div class="flex gap-2">
+          <input id="share-url" readonly class="flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-700" />
+          <button id="btn-copy-link" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Copiar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Backup -->
+  <div id="modal-backup" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-zinc-950">Dados &amp; Backup</h3>
+        <button onclick="closeModal('modal-backup')" class="text-zinc-400 hover:text-zinc-800 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <button id="btn-export-json" class="w-full py-2.5 px-4 rounded-xl bg-zinc-950 text-white text-sm font-semibold hover:bg-zinc-800">
+          ⬇️ Exportar Backup (.json)
+        </button>
+        <label class="block w-full py-2.5 px-4 rounded-xl bg-zinc-100 text-zinc-900 border border-zinc-300 text-sm font-semibold text-center cursor-pointer hover:bg-zinc-200">
+          ⬆️ Importar Backup (.json)
+          <input id="input-import-json" type="file" accept=".json" class="hidden" />
+        </label>
+        <button id="btn-reset-data" class="w-full py-2.5 px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 text-sm font-semibold hover:bg-red-100">
+          ↺ Restaurar dados iniciais da planilha
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-zinc-950 text-white px-4 py-2.5 rounded-xl text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <!-- App Script (ES Module with Firebase) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== INITIAL DATA ====================
+    const INITIAL_ITEMS = [
+      { id: "i1", fase: "1-Necessário", comodo: "Cozinha", nome: "Geladeira frost free 481L", marca: "Electrolux IT70B Black Inox Look", loja: "Magazine Luiza", qtd: 1, preco: 3440.07, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Procurar pelo código IT70B." },
+      { id: "i2", fase: "1-Necessário", comodo: "Cozinha", nome: "Fogão 4 bocas preto", marca: "Suggar Cook Glass FGVCG410PT", loja: "Casas Bahia", qtd: 1, preco: 789.00, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Mesa de vidro." },
+      { id: "i3", fase: "1-Necessário", comodo: "Cozinha", nome: "Micro-ondas 20L preto", marca: "Electrolux ME20P", loja: "Casas Bahia", qtd: 1, preco: 675.00, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Selecionar 220V." },
+      { id: "i4", fase: "1-Necessário", comodo: "Área de serviço", nome: "Lavadora 14,5 kg preta", marca: "Electrolux LEP15 220V", loja: "Casas Bahia", qtd: 1, preco: 2212.90, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Vendedor: Fast Shop." },
+      { id: "i5", fase: "1-Necessário", comodo: "Quarto", nome: "Cama box baú casal + colchão", marca: "Ortobom AirTech molas ensacadas preto", loja: "Casas Bahia", qtd: 1, preco: 1999.88, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "No Pix: R$ 1.699,90." },
+      { id: "i6", fase: "1-Necessário", comodo: "Quarto", nome: "Guarda-roupa casal preto/branco", marca: "Madesa Sublime Plus", loja: "Casas Bahia", qtd: 1, preco: 1151.99, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Medir o quarto antes." },
+      { id: "i7", fase: "1-Necessário", comodo: "Sala", nome: "Sofá 3 lugares retrátil", marca: "Palace em veludo", loja: "Casas Bahia", qtd: 1, preco: 1360.24, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Confirmar cor preta." },
+      { id: "i8", fase: "1-Necessário", comodo: "Sala", nome: "Mesa com 4 cadeiras preto/branco", marca: "Lívia", loja: "Casas Bahia", qtd: 1, preco: 866.64, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Vendedor: MadeiraMadeira." },
+      { id: "i9", fase: "1-Necessário", comodo: "Sala", nome: "Rack para TV preto/branco", marca: "Madesa Dubai até 65\"", loja: "Casas Bahia", qtd: 1, preco: 349.99, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "No Pix: R$ 279,99." },
+      { id: "i10", fase: "1-Necessário", comodo: "Cozinha", nome: "Kit panelas, talheres, facas e utensílios", marca: "Tramontina 47 peças", loja: "Magazine Luiza", qtd: 1, preco: 751.46, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Conferir cor." },
+      { id: "i11", fase: "1-Necessário", comodo: "Cozinha", nome: "Aparelho de jantar 20 peças branco/preto", marca: "Oxford Donna Folk", loja: "Fast Shop", qtd: 1, preco: 346.34, tipo: "Visto em anúncio", status: "A comprar", link: "", obs: "Preço no Pix." },
+      { id: "i12", fase: "1-Necessário", comodo: "Cozinha", nome: "Jogo de copos", marca: "Nadir", loja: "A escolher", qtd: 1, preco: 60.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i13", fase: "1-Necessário", comodo: "Cozinha", nome: "Potes, assadeiras e escorredor", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 150.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i14", fase: "1-Necessário", comodo: "Cozinha", nome: "Liquidificador preto", marca: "Mondial ou Arno", loja: "A escolher", qtd: 1, preco: 150.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i15", fase: "1-Necessário", comodo: "Cozinha", nome: "Botijão, regulador e mangueira de gás", marca: "Revenda autorizada", loja: "A escolher", qtd: 1, preco: 250.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i16", fase: "1-Necessário", comodo: "Quarto", nome: "Ventilador preto", marca: "Arno ou Mondial", loja: "A escolher", qtd: 2, preco: 180.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i17", fase: "1-Necessário", comodo: "Quarto", nome: "Jogo de cama casal", marca: "Santista ou Buddemeyer", loja: "A escolher", qtd: 2, preco: 100.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i18", fase: "1-Necessário", comodo: "Quarto", nome: "Travesseiros", marca: "Altenburg", loja: "A escolher", qtd: 2, preco: 50.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i19", fase: "1-Necessário", comodo: "Quarto", nome: "Cortinas", marca: "Loja a escolher", loja: "A escolher", qtd: 2, preco: 90.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i20", fase: "1-Necessário", comodo: "Banheiro", nome: "Toalhas de banho", marca: "Karsten", loja: "A escolher", qtd: 4, preco: 40.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i21", fase: "1-Necessário", comodo: "Banheiro", nome: "Chuveiro elétrico", marca: "Lorenzetti", loja: "A escolher", qtd: 1, preco: 100.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "Conferir 220V." },
+      { id: "i22", fase: "1-Necessário", comodo: "Banheiro", nome: "Kit acessórios e tapete", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 120.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i23", fase: "1-Necessário", comodo: "Área de serviço", nome: "Vassoura, rodo, balde e panos", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 180.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i24", fase: "1-Necessário", comodo: "Área de serviço", nome: "Varal e cesto de roupa", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 140.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i25", fase: "1-Necessário", comodo: "Área de serviço", nome: "Ferro de passar e tábua", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 200.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i26", fase: "1-Necessário", comodo: "Casa toda", nome: "Lixeiras, extensões e lâmpadas", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 180.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i27", fase: "2-Depois", comodo: "Sala", nome: "Smart TV 50\" 4K", marca: "Samsung, LG ou TCL", loja: "A escolher", qtd: 1, preco: 2000.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i28", fase: "2-Depois", comodo: "Quarto", nome: "Ar-condicionado inverter 9.000 BTU + instalação", marca: "LG, Samsung ou Elgin", loja: "A escolher", qtd: 1, preco: 2600.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i29", fase: "2-Depois", comodo: "Cozinha", nome: "Air fryer preta", marca: "Mondial ou Philco", loja: "A escolher", qtd: 1, preco: 350.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i30", fase: "2-Depois", comodo: "Cozinha", nome: "Purificador de água", marca: "Electrolux ou Consul", loja: "A escolher", qtd: 1, preco: 400.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i31", fase: "2-Depois", comodo: "Cozinha", nome: "Cafeteira preta", marca: "Mondial", loja: "A escolher", qtd: 1, preco: 150.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i32", fase: "2-Depois", comodo: "Quarto", nome: "Mesa de cabeceira", marca: "Loja a escolher", loja: "A escolher", qtd: 2, preco: 150.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i33", fase: "2-Depois", comodo: "Sala", nome: "Tapete e decoração", marca: "Loja a escolher", loja: "A escolher", qtd: 1, preco: 300.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" },
+      { id: "i34", fase: "2-Depois", comodo: "Casa toda", nome: "Aspirador de pó", marca: "WAP ou Electrolux", loja: "A escolher", qtd: 1, preco: 250.00, tipo: "Estimativa", status: "A comprar", link: "", obs: "" }
+    ];
+
+    const INITIAL_IMOVEIS = [
+      { id: "m1", nome: "Casa no Passaré", bairro: "Passaré, Fortaleza - CE", quartos: 2, valor: 140000, entradaPct: 20, status: "Interessado", link: "", obs: "" },
+      { id: "m2", nome: "Casa incrível na Messejana", bairro: "Messejana, Fortaleza - CE", quartos: 3, valor: 190000, entradaPct: 20, status: "Interessado", link: "", obs: "" },
+      { id: "m3", nome: "Casa Passaré (Santiago de Compostela)", bairro: "Passaré, Fortaleza - CE", quartos: 3, valor: 170000, entradaPct: 20, status: "Interessado", link: "", obs: "" },
+      { id: "m4", nome: "Casa Moderna (Jóquei Clube - MCMV)", bairro: "Jóquei Clube, Fortaleza - CE", quartos: 2, valor: 160000, entradaPct: 7.5, status: "Interessado", link: "", obs: "Programa Minha Casa Minha Vida" },
+      { id: "m5", nome: "Linda Casa Moderna (Jóquei Clube - MCMV)", bairro: "Jóquei Clube, Fortaleza - CE", quartos: 2, valor: 169000, entradaPct: 8.9, status: "Interessado", link: "", obs: "Programa Minha Casa Minha Vida" },
+      { id: "m6", nome: "Casa 2 Quartos - Siqueira", bairro: "Siqueira, Fortaleza - CE", quartos: 2, valor: 170000, entradaPct: 20, status: "Interessado", link: "", obs: "" }
+    ];
+
+    const INITIAL_GASTOS = [
+      { id: "g1", nome: "Luz", valor: 150, obs: "Cerca de 150 kWh, sem ar-condicionado." },
+      { id: "g2", nome: "Água e esgoto", valor: 80, obs: "Consumo de duas pessoas." },
+      { id: "g3", nome: "Gás de cozinha", valor: 40, obs: "Um botijão a cada 3 meses." },
+      { id: "g4", nome: "Internet", valor: 100, obs: "Plano de fibra." },
+      { id: "g5", nome: "Celular (2 linhas)", valor: 100, obs: "R$ 50 por pessoa." },
+      { id: "g6", nome: "Compras do mercado", valor: 900, obs: "Café, jantar e fins de semana." },
+      { id: "g7", nome: "Limpeza e higiene", valor: 150, obs: "" },
+      { id: "g8", nome: "Transporte (2 pessoas)", valor: 400, obs: "Ida e volta ao trabalho." },
+      { id: "g9", nome: "Lazer de fim de semana", valor: 200, obs: "" },
+      { id: "g10", nome: "Imprevistos", valor: 200, obs: "Remédios, consertos etc." }
+    ];
+
+    const getDefaultState = () => ({
+      items: JSON.parse(JSON.stringify(INITIAL_ITEMS)),
+      imoveis: JSON.parse(JSON.stringify(INITIAL_IMOVEIS)),
+      gastos: JSON.parse(JSON.stringify(INITIAL_GASTOS)),
+      sim: {
+        valor: 170000,
+        entrada: 15000,
+        fgts: 0,
+        jurosAnual: 11,
+        prazo: 360,
+        seguros: 90,
+        renda: 4000,
+        comprometimento: 30,
+        itbiPct: 2,
+        escrituraPct: 1.5,
+        avaliacao: 2500
+      },
+      plan: {
+        mensal: 0,
+        guardado: 0
+      }
+    });
+
+    // ==================== STATE & HELPERS ====================
+    let state = getDefaultState();
+    let chartComodos = null;
+    let db = null;
+    let auth = null;
+    let roomDocRef = null;
+    let unsubscribeSnapshot = null;
+    let isRemoteUpdate = false;
+    let saveTimer = null;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'nossa-primeira-casa-pb';
+    const urlParams = new URLSearchParams(window.location.search);
+    let roomCode = (urlParams.get('sala') || 'casal-pb').replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase() || 'casal-pb';
+
+    const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2600);
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      txt.textContent = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (
+        mode === 'ok' ? 'bg-emerald-400' :
+        mode === 'saving' ? 'bg-amber-400 animate-pulse' :
+        'bg-red-400'
+      );
+    }
+
+    window.closeModal = (id) => {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    // ==================== FIREBASE SYNC ====================
+    async function initCloud() {
+      if (typeof __firebase_config === 'undefined') {
+        setSyncStatus('err', 'Modo offline (configure o Firebase)');
+        renderAll();
+        return;
+      }
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        connectRoom(roomCode);
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        setSyncStatus('err', 'Erro na nuvem');
+        renderAll();
+      }
+    }
+
+    function connectRoom(code) {
+      if (!db || !auth?.currentUser) return;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      roomCode = code;
+      try {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const newUrl = new URL(window.location.href);
+          newUrl.searchParams.set('sala', roomCode);
+          window.history.replaceState({}, '', newUrl.toString());
+        }
+      } catch (e) {
+        // Ignora erro de replaceState em ambientes de preview (blob:/sandbox)
+      }
+
+      roomDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'salas', roomCode);
+      setSyncStatus('saving', 'Sincronizando...');
+
+      unsubscribeSnapshot = onSnapshot(roomDocRef, (snap) => {
+        if (snap.exists()) {
+          isRemoteUpdate = true;
+          const data = snap.data();
+          state = {
+            ...getDefaultState(),
+            ...data,
+            sim: { ...getDefaultState().sim, ...(data.sim || {}) },
+            plan: { ...getDefaultState().plan, ...(data.plan || {}) }
+          };
+          renderAll();
+          isRemoteUpdate = false;
+          setSyncStatus('ok', `Sincronizado • ${roomCode}`);
+        } else {
+          saveToCloud(true);
+        }
+      }, (err) => {
+        console.error('onSnapshot error:', err);
+        setSyncStatus('err', 'Erro de sincronização');
+      });
+    }
+
+    function saveToCloud(immediate = false) {
+      if (isRemoteUpdate || !roomDocRef || !auth?.currentUser) return;
+      setSyncStatus('saving', 'Salvando...');
+      clearTimeout(saveTimer);
+      const doSave = async () => {
+        try {
+          await setDoc(roomDocRef, { ...state, updatedAt: Date.now() });
+          setSyncStatus('ok', `Sincronizado • ${roomCode}`);
+        } catch (err) {
+          console.error('Save error:', err);
+          setSyncStatus('err', 'Falha ao salvar');
+        }
+      };
+      if (immediate) doSave();
+      else saveTimer = setTimeout(doSave, 400);
+    }
+
+    // ==================== CALCULATIONS ====================
+    function calcFinancing() {
+      const s = state.sim;
+      const valorFin = Math.max(0, s.valor - s.entrada - s.fgts);
+      const i = Math.pow(1 + (s.jurosAnual / 100), 1 / 12) - 1;
+      const n = Math.max(1, Number(s.prazo) || 360);
+      const seguros = Number(s.seguros) || 0;
+
+      // Price
+      const pmtSemSeg = i > 0 ? valorFin * (i * Math.pow(1 + i, n)) / (Math.pow(1 + i, n) - 1) : valorFin / n;
+      const pricePrimeira = pmtSemSeg + seguros;
+      const priceUltima = pricePrimeira;
+      const priceTotalJuros = (pmtSemSeg * n) - valorFin;
+      const priceTotalPago = (pricePrimeira * n);
+
+      // SAC
+      const amort = valorFin / n;
+      const sacPrimeira = amort + (valorFin * i) + seguros;
+      const sacUltima = amort + (amort * i) + seguros;
+      const sacTotalJuros = i * valorFin * ((n + 1) / 2);
+      const sacTotalPago = valorFin + sacTotalJuros + (seguros * n);
+
+      // Custos aquisição
+      const itbi = s.valor * ((s.itbiPct || 0) / 100);
+      const escritura = s.valor * ((s.escrituraPct || 0) / 100);
+      const avaliacao = Number(s.avaliacao) || 0;
+      const totalCustos = itbi + escritura + avaliacao;
+      const totalAto = s.entrada + totalCustos;
+
+      const limiteRenda = s.renda * ((s.comprometimento || 30) / 100);
+
+      return {
+        valorFin, i, n, seguros,
+        pricePrimeira, priceUltima, priceTotalJuros, priceTotalPago,
+        sacPrimeira, sacUltima, sacTotalJuros, sacTotalPago,
+        itbi, escritura, avaliacao, totalCustos, totalAto,
+        limiteRenda,
+        cabePrice: pricePrimeira <= limiteRenda,
+        cabeSac: sacPrimeira <= limiteRenda
+      };
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderAll() {
+      renderDashboard();
+      renderCotacao();
+      renderImoveis();
+      renderSimulador();
+      renderGastos();
+    }
+
+    function renderDashboard() {
+      const ativos = state.items.filter(it => it.status !== 'Descartado');
+      const necItems = ativos.filter(it => it.fase === '1-Necessário');
+      const depItems = ativos.filter(it => it.fase === '2-Depois');
+
+      const sumTotal = (arr) => arr.reduce((a, b) => a + (Number(b.qtd) || 0) * (Number(b.preco) || 0), 0);
+      const necTotal = sumTotal(necItems);
+      const necComprado = sumTotal(necItems.filter(it => it.status === 'Comprado'));
+      const necFalta = necTotal - necComprado;
+
+      const depTotal = sumTotal(depItems);
+      const depComprado = sumTotal(depItems.filter(it => it.status === 'Comprado'));
+
+      const totalComprado = sumTotal(ativos.filter(it => it.status === 'Comprado'));
+      const qtdComprados = ativos.filter(it => it.status === 'Comprado').length;
+
+      const fin = calcFinancing();
+      const gastosDia = state.gastos.reduce((a, b) => a + (Number(b.valor) || 0), 0);
+      const gastoMensalTotal = gastosDia + fin.pricePrimeira;
+      const sobra = state.sim.renda - gastoMensalTotal;
+
+      document.getElementById('badge-count').textContent = `(${state.items.length})`;
+      document.getElementById('kpi-nec-falta').textContent = brl(necFalta);
+      document.getElementById('kpi-comprados').textContent = brl(totalComprado);
+      document.getElementById('kpi-comprados-qtd').textContent = `${qtdComprados} de ${ativos.length} itens concluídos`;
+      document.getElementById('kpi-total-inicial').textContent = brl(fin.totalAto + necFalta);
+      document.getElementById('kpi-gasto-mensal').textContent = brl(gastoMensalTotal);
+      document.getElementById('kpi-parcela-ref').textContent = `Inclui 1ª parcela Price: ${brl(fin.pricePrimeira)}`;
+
+      const sobraEl = document.getElementById('kpi-sobra');
+      sobraEl.textContent = brl(sobra);
+      sobraEl.className = 'text-2xl sm:text-3xl font-extrabold mt-2 ' + (sobra >= 0 ? 'text-emerald-600' : 'text-red-600');
+      document.getElementById('kpi-renda-ref').textContent = `Renda do casal: ${brl(state.sim.renda)}`;
+
+      const badge = document.getElementById('kpi-cabe-badge');
+      badge.textContent = fin.cabePrice ? 'Sim, cabe!' : 'Não cabe';
+      badge.className = 'px-3 py-1 rounded-full text-sm font-bold ' + (fin.cabePrice ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800');
+      document.getElementById('kpi-limite-renda').textContent = `Limite: ${brl(fin.limiteRenda)}`;
+
+      // Progress Bars
+      const pctNec = necTotal > 0 ? Math.round((necComprado / necTotal) * 100) : 0;
+      const pctDep = depTotal > 0 ? Math.round((depComprado / depTotal) * 100) : 0;
+      document.getElementById('prog-nec-text').textContent = `${pctNec}%`;
+      document.getElementById('prog-nec-bar').style.width = `${pctNec}%`;
+      document.getElementById('prog-nec-sub').textContent = `${brl(necComprado)} / ${brl(necTotal)}`;
+      document.getElementById('prog-dep-text').textContent = `${pctDep}%`;
+      document.getElementById('prog-dep-bar').style.width = `${pctDep}%`;
+      document.getElementById('prog-dep-sub').textContent = `${brl(depComprado)} / ${brl(depTotal)}`;
+
+      // Planning
+      const pMensal = document.getElementById('plan-mensal');
+      const pGuardado = document.getElementById('plan-guardado');
+      if (document.activeElement !== pMensal) pMensal.value = state.plan.mensal || '';
+      if (document.activeElement !== pGuardado) pGuardado.value = state.plan.guardado || '';
+
+      const faltaJuntar = Math.max(0, necFalta - (Number(state.plan.guardado) || 0));
+      document.getElementById('plan-falta').textContent = brl(faltaJuntar);
+      if (faltaJuntar <= 0) {
+        document.getElementById('plan-meses').textContent = 'Meta atingida! 🎉';
+      } else if ((Number(state.plan.mensal) || 0) > 0) {
+        const meses = Math.ceil(faltaJuntar / Number(state.plan.mensal));
+        document.getElementById('plan-meses').textContent = `${meses} ${meses === 1 ? 'mês' : 'meses'}`;
+      } else {
+        document.getElementById('plan-meses').textContent = 'Informe o valor mensal';
+      }
+
+      // Chart por Cômodo
+      const comodosMap = {};
+      ativos.forEach(it => {
+        const tot = (Number(it.qtd) || 0) * (Number(it.preco) || 0);
+        comodosMap[it.comodo] = (comodosMap[it.comodo] || 0) + tot;
+      });
+      const labels = Object.keys(comodosMap);
+      const values = Object.values(comodosMap);
+
+      const ctx = document.getElementById('chart-comodos').getContext('2d');
+      if (chartComodos) chartComodos.destroy();
+      chartComodos = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Total (R$)',
+            data: values,
+            backgroundColor: ['#18181b', '#3f3f46', '#52525b', '#71717a', '#a1a1aa', '#d4d4d8'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (c) => brl(c.parsed.y) } }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: (v) => 'R$ ' + v } }
+          }
+        }
+      });
+    }
+
+    function renderCotacao() {
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const fFase = document.getElementById('filter-fase').value;
+      const fComodo = document.getElementById('filter-comodo').value;
+      const fStatus = document.getElementById('filter-status').value;
+
+      const filtered = state.items.filter(it => {
+        if (fFase && it.fase !== fFase) return false;
+        if (fComodo && it.comodo !== fComodo) return false;
+        if (fStatus && it.status !== fStatus) return false;
+        if (q) {
+          const hay = `${it.nome} ${it.marca} ${it.loja} ${it.obs}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('cotacao-tbody');
+      tbody.innerHTML = '';
+
+      let subtotal = 0;
+      filtered.forEach(it => {
+        const total = (Number(it.qtd) || 0) * (Number(it.preco) || 0);
+        if (it.status !== 'Descartado') subtotal += total;
+
+        const tr = document.createElement('tr');
+        tr.className = it.status === 'Descartado' ? 'opacity-50 bg-zinc-50' : it.status === 'Comprado' ? 'bg-emerald-50/40' : 'hover:bg-zinc-50';
+        tr.innerHTML = `
+          <td class="px-4 py-3">
+            <div class="font-semibold text-zinc-900">${it.nome}</div>
+            <div class="text-xs text-zinc-500">${it.marca || ''}</div>
+            ${it.obs ? `<div class="text-[11px] text-zinc-400 italic mt-0.5">${it.obs}</div>` : ''}
+          </td>
+          <td class="px-3 py-3 whitespace-nowrap">
+            <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${it.fase === '1-Necessário' ? 'bg-zinc-900 text-white' : 'bg-zinc-200 text-zinc-700'}">${it.fase}</span>
+            <div class="text-xs text-zinc-600 mt-1">${it.comodo}</div>
+          </td>
+          <td class="px-3 py-3">
+            <div class="text-xs font-medium text-zinc-800">${it.loja || '-'}</div>
+            <div class="text-[11px] text-zinc-400">${it.tipo || ''}</div>
+            ${it.link ? `<a href="${it.link}" target="_blank" rel="noopener" class="text-[11px] text-blue-600 hover:underline">Abrir link ↗</a>` : ''}
+          </td>
+          <td class="px-3 py-3 text-center">
+            <input type="number" min="1" value="${it.qtd}" data-inline="qtd" data-id="${it.id}" class="w-16 text-center rounded-md border border-zinc-200 px-1 py-1 text-xs font-semibold" />
+          </td>
+          <td class="px-3 py-3 text-right">
+            <input type="number" step="0.01" min="0" value="${it.preco}" data-inline="preco" data-id="${it.id}" class="w-24 text-right rounded-md border border-zinc-200 px-2 py-1 text-xs font-semibold" />
+          </td>
+          <td class="px-3 py-3 text-right font-bold text-zinc-900 whitespace-nowrap">${brl(total)}</td>
+          <td class="px-3 py-3 text-center">
+            <select data-inline="status" data-id="${it.id}" class="rounded-lg border px-2 py-1 text-xs font-semibold ${
+              it.status === 'Comprado' ? 'bg-emerald-100 border-emerald-300 text-emerald-800' :
+              it.status === 'Descartado' ? 'bg-zinc-200 border-zinc-300 text-zinc-600' :
+              'bg-white border-zinc-300 text-zinc-800'
+            }">
+              <option ${it.status === 'A comprar' ? 'selected' : ''}>A comprar</option>
+              <option ${it.status === 'Comprado' ? 'selected' : ''}>Comprado</option>
+              <option ${it.status === 'Descartado' ? 'selected' : ''}>Descartado</option>
+            </select>
+          </td>
+          <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
+            <button data-edit-item="${it.id}" class="px-2 py-1 rounded-md bg-zinc-100 hover:bg-zinc-200 text-xs font-medium">Editar</button>
+            <button data-del-item="${it.id}" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-xs font-medium">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('cotacao-visible-count').textContent = filtered.length;
+      document.getElementById('cotacao-visible-total').textContent = brl(subtotal);
+
+      // Inline handlers
+      tbody.querySelectorAll('[data-inline]').forEach(el => {
+        el.addEventListener('change', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.inline;
+          const item = state.items.find(x => x.id === id);
+          if (!item) return;
+          item[field] = (field === 'qtd' || field === 'preco') ? Number(e.target.value) || 0 : e.target.value;
+          saveToCloud();
+          renderDashboard();
+          renderCotacao();
+        });
+      });
+
+      tbody.querySelectorAll('[data-edit-item]').forEach(btn => {
+        btn.addEventListener('click', () => openEditItem(btn.dataset.editItem));
+      });
+      tbody.querySelectorAll('[data-del-item]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.items = state.items.filter(x => x.id !== btn.dataset.delItem);
+          saveToCloud();
+          renderDashboard();
+          renderCotacao();
+          showToast('Item removido');
+        });
+      });
+    }
+
+    function renderImoveis() {
+      const grid = document.getElementById('imoveis-grid');
+      grid.innerHTML = '';
+      state.imoveis.forEach(m => {
+        const entradaVal = m.valor * ((m.entradaPct || 0) / 100);
+        const finVal = m.valor - entradaVal;
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-zinc-200 p-4 flex flex-col justify-between bg-zinc-50 hover:border-zinc-400 transition';
+        card.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <h3 class="font-bold text-zinc-950 text-sm leading-snug">${m.nome}</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-zinc-200 text-zinc-700 whitespace-nowrap">${m.status}</span>
+            </div>
+            <p class="text-xs text-zinc-500">📍 ${m.bairro} • ${m.quartos} quartos</p>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-200 text-xs">
+              <div><span class="text-zinc-500 block">Valor</span><strong class="text-zinc-950">${brl(m.valor)}</strong></div>
+              <div><span class="text-zinc-500 block">Entrada (${m.entradaPct}%)</span><strong class="text-zinc-950">${brl(entradaVal)}</strong></div>
+            </div>
+            <p class="text-[11px] text-zinc-500">A financiar: <strong>${brl(finVal)}</strong></p>
+            ${m.obs ? `<p class="text-[11px] text-zinc-600 italic">${m.obs}</p>` : ''}
+            ${m.link ? `<a href="${m.link}" target="_blank" rel="noopener" class="inline-block text-xs text-blue-600 hover:underline">Ver anúncio ↗</a>` : ''}
+          </div>
+          <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-200">
+            <button data-sim-imovel="${m.id}" class="flex-1 py-1.5 rounded-lg bg-zinc-950 text-white text-xs font-semibold hover:bg-zinc-800">Simular</button>
+            <button data-edit-imovel="${m.id}" class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold hover:bg-zinc-100">Editar</button>
+            <button data-del-imovel="${m.id}" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold hover:bg-red-100">✕</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('[data-sim-imovel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = state.imoveis.find(x => x.id === btn.dataset.simImovel);
+          if (!m) return;
+          state.sim.valor = m.valor;
+          state.sim.entrada = Math.round(m.valor * ((m.entradaPct || 20) / 100));
+          saveToCloud();
+          renderAll();
+          showToast(`Simulando: ${m.nome}`);
+        });
+      });
+      grid.querySelectorAll('[data-edit-imovel]').forEach(btn => {
+        btn.addEventListener('click', () => openEditImovel(btn.dataset.editImovel));
+      });
+      grid.querySelectorAll('[data-del-imovel]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.imoveis = state.imoveis.filter(x => x.id !== btn.dataset.delImovel);
+          saveToCloud();
+          renderImoveis();
+          showToast('Imóvel removido');
+        });
+      });
+    }
+
+    function renderSimulador() {
+      const s = state.sim;
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (document.activeElement !== el) el.value = v;
+      };
+      setVal('sim-valor', s.valor);
+      setVal('sim-entrada', s.entrada);
+      setVal('sim-fgts', s.fgts);
+      setVal('sim-juros', s.jurosAnual);
+      setVal('sim-prazo', s.prazo);
+      setVal('sim-seguros', s.seguros);
+      setVal('sim-renda', s.renda);
+      setVal('sim-comp', s.comprometimento);
+      setVal('sim-itbi', s.itbiPct);
+      setVal('sim-escritura', s.escrituraPct);
+      setVal('sim-avaliacao', s.avaliacao);
+
+      const f = calcFinancing();
+      document.getElementById('sim-total-ato').textContent = brl(f.totalAto);
+
+      document.getElementById('sim-compare-tbody').innerHTML = `
+        <tr><td class="px-3 py-2 text-zinc-600">Valor financiado</td><td class="px-3 py-2 text-right font-semibold">${brl(f.valorFin)}</td><td class="px-3 py-2 text-right font-semibold">${brl(f.valorFin)}</td></tr>
+        <tr><td class="px-3 py-2 text-zinc-600">1ª parcela c/ seguros</td><td class="px-3 py-2 text-right font-bold text-zinc-950">${brl(f.pricePrimeira)}</td><td class="px-3 py-2 text-right font-bold text-zinc-950">${brl(f.sacPrimeira)}</td></tr>
+        <tr><td class="px-3 py-2 text-zinc-600">Última parcela c/ seguros</td><td class="px-3 py-2 text-right">${brl(f.priceUltima)}</td><td class="px-3 py-2 text-right">${brl(f.sacUltima)}</td></tr>
+        <tr><td class="px-3 py-2 text-zinc-600">Total de juros</td><td class="px-3 py-2 text-right text-red-700">${brl(f.priceTotalJuros)}</td><td class="px-3 py-2 text-right text-emerald-700">${brl(f.sacTotalJuros)}</td></tr>
+        <tr><td class="px-3 py-2 text-zinc-600">Total pago (parcelas)</td><td class="px-3 py-2 text-right font-semibold">${brl(f.priceTotalPago)}</td><td class="px-3 py-2 text-right font-semibold">${brl(f.sacTotalPago)}</td></tr>
+        <tr><td class="px-3 py-2 text-zinc-600">Cabe na renda (${s.comprometimento}%)?</td>
+          <td class="px-3 py-2 text-right"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${f.cabePrice ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${f.cabePrice ? 'Sim' : 'Não'}</span></td>
+          <td class="px-3 py-2 text-right"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${f.cabeSac ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${f.cabeSac ? 'Sim' : 'Não'}</span></td>
+        </tr>
+      `;
+
+      const prazos = [180, 240, 300, 360];
+      document.getElementById('sim-prazos-tbody').innerHTML = prazos.map(p => {
+        const pmt = f.i > 0 ? f.valorFin * (f.i * Math.pow(1 + f.i, p)) / (Math.pow(1 + f.i, p) - 1) : f.valorFin / p;
+        const prim = pmt + f.seguros;
+        const juros = (pmt * p) - f.valorFin;
+        const cabe = prim <= f.limiteRenda;
+        return `
+          <tr>
+            <td class="px-3 py-2 font-semibold">${p} meses (${p / 12} anos)</td>
+            <td class="px-3 py-2 text-right font-bold">${brl(prim)}</td>
+            <td class="px-3 py-2 text-right text-zinc-600">${brl(juros)}</td>
+            <td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${cabe ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${cabe ? 'Sim' : 'Não'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderGastos() {
+      const list = document.getElementById('gastos-list');
+      list.innerHTML = '';
+      state.gastos.forEach(g => {
+        const row = document.createElement('div');
+        row.className = 'py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+        row.innerHTML = `
+          <div>
+            <p class="text-sm font-semibold text-zinc-900">${g.nome}</p>
+            ${g.obs ? `<p class="text-xs text-zinc-500">${g.obs}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400">R$</span>
+            <input type="number" step="10" min="0" value="${g.valor}" data-gasto-id="${g.id}" class="w-28 text-right rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-bold" />
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      list.querySelectorAll('[data-gasto-id]').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const g = state.gastos.find(x => x.id === e.target.dataset.gastoId);
+          if (!g) return;
+          g.valor = Number(e.target.value) || 0;
+          saveToCloud();
+          renderGastosSummary();
+          renderDashboard();
+        });
+      });
+
+      renderGastosSummary();
+    }
+
+    function renderGastosSummary() {
+      const f = calcFinancing();
+      const sub = state.gastos.reduce((a, b) => a + (Number(b.valor) || 0), 0);
+      const total = sub + f.pricePrimeira;
+      const sobra = state.sim.renda - total;
+
+      document.getElementById('gastos-subtotal').textContent = brl(sub);
+      document.getElementById('gastos-parcela').textContent = brl(f.pricePrimeira);
+      document.getElementById('gastos-total').textContent = brl(total);
+      const rendaInp = document.getElementById('gastos-renda');
+      if (document.activeElement !== rendaInp) rendaInp.value = state.sim.renda;
+
+      const sEl = document.getElementById('gastos-sobra');
+      sEl.textContent = brl(sobra);
+      sEl.className = 'text-xl font-extrabold ' + (sobra >= 0 ? 'text-emerald-400' : 'text-red-400');
+    }
+
+    // ==================== MODALS HANDLERS ====================
+    function openEditItem(id = null) {
+      const item = id ? state.items.find(x => x.id === id) : null;
+      document.getElementById('modal-item-title').textContent = item ? 'Editar Item' : 'Novo Item';
+      document.getElementById('item-id').value = item ? item.id : '';
+      document.getElementById('item-fase').value = item ? item.fase : '1-Necessário';
+      document.getElementById('item-comodo').value = item ? item.comodo : 'Cozinha';
+      document.getElementById('item-nome').value = item ? item.nome : '';
+      document.getElementById('item-marca').value = item ? item.marca : '';
+      document.getElementById('item-loja').value = item ? item.loja : '';
+      document.getElementById('item-qtd').value = item ? item.qtd : 1;
+      document.getElementById('item-preco').value = item ? item.preco : 0;
+      document.getElementById('item-status').value = item ? item.status : 'A comprar';
+      document.getElementById('item-tipo').value = item ? item.tipo : 'Estimativa';
+      document.getElementById('item-link').value = item ? item.link : '';
+      document.getElementById('item-obs').value = item ? item.obs : '';
+      openModal('modal-item');
+    }
+
+    function openEditImovel(id = null) {
+      const m = id ? state.imoveis.find(x => x.id === id) : null;
+      document.getElementById('modal-imovel-title').textContent = m ? 'Editar Imóvel' : 'Novo Imóvel';
+      document.getElementById('imovel-id').value = m ? m.id : '';
+      document.getElementById('imovel-nome').value = m ? m.nome : '';
+      document.getElementById('imovel-bairro').value = m ? m.bairro : 'Fortaleza - CE';
+      document.getElementById('imovel-quartos').value = m ? m.quartos : 2;
+      document.getElementById('imovel-valor').value = m ? m.valor : 160000;
+      document.getElementById('imovel-entrada').value = m ? m.entradaPct : 20;
+      document.getElementById('imovel-status').value = m ? m.status : 'Interessado';
+      document.getElementById('imovel-link').value = m ? m.link : '';
+      document.getElementById('imovel-obs').value = m ? m.obs : '';
+      openModal('modal-imovel');
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('tab-inactive');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('tab-inactive');
+        document.querySelectorAll('.tab-content').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    ['filter-search', 'filter-fase', 'filter-comodo', 'filter-status'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderCotacao);
+    });
+
+    document.getElementById('btn-add-item').addEventListener('click', () => openEditItem(null));
+    document.getElementById('btn-add-imovel').addEventListener('click', () => openEditImovel(null));
+
+    document.getElementById('form-item').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('item-id').value;
+      const obj = {
+        id: id || 'i_' + Date.now(),
+        fase: document.getElementById('item-fase').value,
+        comodo: document.getElementById('item-comodo').value,
+        nome: document.getElementById('item-nome').value.trim(),
+        marca: document.getElementById('item-marca').value.trim(),
+        loja: document.getElementById('item-loja').value.trim(),
+        qtd: Number(document.getElementById('item-qtd').value) || 1,
+        preco: Number(document.getElementById('item-preco').value) || 0,
+        status: document.getElementById('item-status').value,
+        tipo: document.getElementById('item-tipo').value,
+        link: document.getElementById('item-link').value.trim(),
+        obs: document.getElementById('item-obs').value.trim()
+      };
+      if (id) {
+        const idx = state.items.findIndex(x => x.id === id);
+        if (idx >= 0) state.items[idx] = obj;
+      } else {
+        state.items.unshift(obj);
+      }
+      saveToCloud();
+      renderDashboard();
+      renderCotacao();
+      closeModal('modal-item');
+      showToast('Item salvo na nuvem!');
+    });
+
+    document.getElementById('form-imovel').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('imovel-id').value;
+      const obj = {
+        id: id || 'm_' + Date.now(),
+        nome: document.getElementById('imovel-nome').value.trim(),
+        bairro: document.getElementById('imovel-bairro').value.trim(),
+        quartos: Number(document.getElementById('imovel-quartos').value) || 2,
+        valor: Number(document.getElementById('imovel-valor').value) || 0,
+        entradaPct: Number(document.getElementById('imovel-entrada').value) || 0,
+        status: document.getElementById('imovel-status').value,
+        link: document.getElementById('imovel-link').value.trim(),
+        obs: document.getElementById('imovel-obs').value.trim()
+      };
+      if (id) {
+        const idx = state.imoveis.findIndex(x => x.id === id);
+        if (idx >= 0) state.imoveis[idx] = obj;
+      } else {
+        state.imoveis.push(obj);
+      }
+      saveToCloud();
+      renderImoveis();
+      closeModal('modal-imovel');
+      showToast('Imóvel salvo na nuvem!');
+    });
+
+    // Simulator inputs
+    const simBindings = {
+      'sim-valor': 'valor', 'sim-entrada': 'entrada', 'sim-fgts': 'fgts',
+      'sim-juros': 'jurosAnual', 'sim-prazo': 'prazo', 'sim-seguros': 'seguros',
+      'sim-renda': 'renda', 'sim-comp': 'comprometimento',
+      'sim-itbi': 'itbiPct', 'sim-escritura': 'escrituraPct', 'sim-avaliacao': 'avaliacao'
+    };
+    Object.entries(simBindings).forEach(([elId, key]) => {
+      document.getElementById(elId).addEventListener('input', (e) => {
+        state.sim[key] = Number(e.target.value) || 0;
+        saveToCloud();
+        renderSimulador();
+        renderDashboard();
+        renderGastosSummary();
+      });
+    });
+
+    document.getElementById('gastos-renda').addEventListener('input', (e) => {
+      state.sim.renda = Number(e.target.value) || 0;
+      saveToCloud();
+      renderGastosSummary();
+      renderDashboard();
+      renderSimulador();
+    });
+
+    document.getElementById('plan-mensal').addEventListener('input', (e) => {
+      state.plan.mensal = Number(e.target.value) || 0;
+      saveToCloud();
+      renderDashboard();
+    });
+    document.getElementById('plan-guardado').addEventListener('input', (e) => {
+      state.plan.guardado = Number(e.target.value) || 0;
+      saveToCloud();
+      renderDashboard();
+    });
+
+    // Share modal
+    document.getElementById('btn-share').addEventListener('click', () => {
+      document.getElementById('share-room-input').value = roomCode;
+      document.getElementById('share-url').value = window.location.href;
+      openModal('modal-share');
+    });
+    document.getElementById('btn-change-room').addEventListener('click', () => {
+      const code = document.getElementById('share-room-input').value.trim().replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
+      if (!code) return;
+      connectRoom(code);
+      document.getElementById('share-url').value = window.location.href;
+      showToast(`Conectado à sala: ${code}`);
+    });
+    document.getElementById('btn-copy-link').addEventListener('click', () => {
+      const inp = document.getElementById('share-url');
+      inp.select();
+      document.execCommand('copy');
+      showToast('Link copiado! Envie no WhatsApp.');
+    });
+
+    // Backup modal
+    document.getElementById('btn-backup').addEventListener('click', () => openModal('modal-backup'));
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `nossa-primeira-casa-${roomCode}.json`;
+      a.click();
+      showToast('Backup exportado!');
+    });
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...getDefaultState(), ...parsed };
+          saveToCloud(true);
+          renderAll();
+          closeModal('modal-backup');
+          showToast('Backup importado com sucesso!');
+        } catch {
+          showToast('Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+    document.getElementById('btn-reset-data').addEventListener('click', () => {
+      state = getDefaultState();
+      saveToCloud(true);
+      renderAll();
+      closeModal('modal-backup');
+      showToast('Dados iniciais restaurados!');
+    });
+
+    // Start
+    initCloud();
+  </script>
+</body>
+</html>
